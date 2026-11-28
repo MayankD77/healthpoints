@@ -1,0 +1,8 @@
+target/
+.git/
+.github/
+.idea/
+*.iml
+*.log
+
+#This prevents unnecessary files from being sent to Docker during image building.
