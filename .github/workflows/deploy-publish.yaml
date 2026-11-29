@@ -11,16 +11,16 @@ on:
   workflow_dispatch:
 
   # Permissions required by this workflow, This tells GitHub Actions what permissions the workflow has when accessing your GitHub repository.
-  permissions:
+permissions:
     contents: read
 
   # Prevent two deployments from running simultaneously
-  concurrency:
+concurrency:
     group: healthpoints-deployment
     cancel-in-progress: false
 
   # A job is a collection of steps.
-  jobs:
+jobs:
     # -----------------------------------------
     # JOB 1: TEST, BUILD AND PUSH DOCKER IMAGE
     # -----------------------------------------
@@ -71,7 +71,8 @@ on:
             # Two tags:
             # latest = most recently published image
             # github.sha = unique commit-specific image
-            tags: #healthpoint -> Your Docker Hub repository name
+            #healthpoint -> Your Docker Hub repository name and two tags for the same image
+            tags: | 
               ${{ secrets.DOCKERHUB_USERNAME }}/healthpoints:latest     
               ${{ secrets.DOCKERHUB_USERNAME }}/healthpoints:${{ github.sha }}
 #
