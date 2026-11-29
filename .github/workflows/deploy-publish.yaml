@@ -1,0 +1,177 @@
+# Deployment name
+name: HealthPoints CI-CD Pipeline
+
+# WHEN should this workflow execute?
+on:
+  push:
+    branches:
+      - main
+
+  # Also allow manually triggering the workflow
+  workflow_dispatch:
+
+  # Permissions required by this workflow, This tells GitHub Actions what permissions the workflow has when accessing your GitHub repository.
+  permissions:
+    contents: read
+
+  # Prevent two deployments from running simultaneously
+  concurrency:
+    group: healthpoints-deployment
+    cancel-in-progress: false
+
+  # A job is a collection of steps.
+  jobs:
+    # -----------------------------------------
+    # JOB 1: TEST, BUILD AND PUSH DOCKER IMAGE
+    # -----------------------------------------
+    build-and-push:
+
+      name: Test and Push Docker Image
+
+      # Runs on GitHub's hosted Ubuntu machine
+      runs-on: ubuntu-latest
+
+      steps:
+
+        # STEP 1: Download source code from GitHub
+        - name: Checkout source code
+          uses: actions/checkout@v4
+
+        # STEP 2: Set up Java 21
+        - name: Set up JDK 21
+          uses: actions/setup-java@v4
+          with:
+            distribution: temurin
+            java-version: '21'
+            cache: maven
+
+        # STEP 3: Run application tests
+        - name: Run Maven tests
+          run: mvn -B test
+
+        # STEP 4: Enable Docker Buildx (Used at times as it supports efficient builds, caching and multi-platform images)
+        - name: Set up Docker Buildx
+          uses: docker/setup-buildx-action@v3
+
+        # STEP 5: Login to Docker Hub using secrets on github actions secret section
+        - name: Login to Docker Hub
+          uses: docker/login-action@v4.8.0
+          with:
+            username: ${{ secrets.DOCKERHUB_USERNAME }}
+            password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+        # STEP 6: Build Docker image and push it to Docker Hub
+        - name: Build and push Docker image
+          uses: docker/build-push-action@v7.4.0
+          with:
+            context: .              # here . Meaning: Take all the required files from my current project folder to build the Docker image.
+            file: ./Dockerfile
+            push: true
+
+            # Two tags:
+            # latest = most recently published image
+            # github.sha = unique commit-specific image
+            tags: #healthpoint -> Your Docker Hub repository name
+              ${{ secrets.DOCKERHUB_USERNAME }}/healthpoints:latest     
+              ${{ secrets.DOCKERHUB_USERNAME }}/healthpoints:${{ github.sha }}
+#
+#    # -----------------------------------------
+#    # JOB 2: DEPLOY TO MINIKUBE USING HELM
+#    # -----------------------------------------
+#    deploy:
+#
+#      name: Deploy to Minikube
+#
+#      # Run only after build-and-push succeeds
+#      needs: build-and-push
+#
+#      # Your Windows self-hosted runner
+#      runs-on: [ self-hosted, Windows, X64, minikube ]
+#
+#      defaults:
+#        run:
+#          shell: pwsh
+#
+#      env:
+#        DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+#
+#      steps:
+#
+#        # STEP 1: Download repository files
+#        # Needed because the Helm chart is inside this repository
+#        - name: Checkout source code
+#          uses: actions/checkout@v4
+#
+#        # STEP 2: Verify Minikube and Kubernetes connection
+#        - name: Verify Minikube connection
+#          run: |
+#            $ErrorActionPreference = "Stop"
+#
+#            $context = kubectl config current-context
+#
+#            Write-Host "Current Kubernetes context: $context"
+#
+#            if ($context -ne "minikube") {
+#              throw "Wrong Kubernetes context. Expected minikube."
+#            }
+#
+#            kubectl get nodes
+#
+#        # STEP 3: Validate Helm chart
+#        - name: Validate Helm chart
+#          run: |
+#            helm lint ./helm/healthpoints
+#
+#        # STEP 4: Deploy application using Helm
+#        - name: Deploy HealthPoints using Helm
+#          run: |
+#            $ErrorActionPreference = "Stop"
+#
+#            $imageRepository = "$env:DOCKERHUB_USERNAME/healthpoints"
+#
+#            helm upgrade --install healthpoints ./helm/healthpoints `
+#              --namespace healthpoints `
+#              --create-namespace `
+#              --set "image.repository=$imageRepository" `
+#              --set-string "image.tag=$env:GITHUB_SHA" `
+#              --wait `
+#              --timeout 180s
+#
+#        # STEP 5: Verify Kubernetes deployment
+#        - name: Verify deployment
+#          run: |
+#            kubectl rollout status deployment/healthpoints `
+#              --namespace healthpoints `
+#              --timeout=180s
+#
+#            Write-Host "Deployment status:"
+#            kubectl get deployments -n healthpoints
+#
+#            Write-Host "Pod status:"
+#            kubectl get pods -n healthpoints
+#
+#            Write-Host "Service status:"
+#            kubectl get services -n healthpoints
+
+
+#name	Human-readable step name shown in GitHub Actions.
+#uses	Uses an existing Docker GitHub Action to build and push images.
+#with	Passes configuration to that action.
+#context: .	Uses the current project root directory as the Docker build context.
+#file: ./Dockerfile	Location of your Dockerfile.
+#push: true	Uploads the built image to Docker Hub.
+#tags	Names/versions assigned to your Docker image.
+#github.sha contains the full commit ID (SHA) of the Git commit that triggered the workflow.
+
+#-------#
+
+#What will deploy-publish.yaml do?
+#It will perform these steps automatically:
+#1. Checkout your GitHub source code.
+#2. Build your Spring Boot application into a Docker image.
+#3. Log in to Docker Hub.
+#4. Push the image to Docker Hub.
+#5. Connect to your Docker Desktop Kubernetes cluster.
+#6. Deploy/update HealthPoints using Helm.
+#7. Verify that the Kubernetes deployment succeeds.
+
