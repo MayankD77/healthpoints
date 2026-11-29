@@ -16,7 +16,7 @@ RUN mvn clean package -DskipTests
 
 # Runtime stage
 # 1. Choose Java runtime
-FROM eclipse-temurin-21-jre
+FROM eclipse-temurin:21-jre
 
 # 2. Set working directory again
 # The second stage doesn't automatically inherit the first stage's filesystem.
