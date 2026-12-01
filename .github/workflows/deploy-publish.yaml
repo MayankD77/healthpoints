@@ -201,7 +201,7 @@ jobs:
           run: |
             echo "Checking Pod logs..."
             kubectl logs deployment/healthpoints \
-              -n eas-hp-01 --all-pods=true --tail=200
+              -n eas-hp-01 --all-pods=true --tail=2000
 
             echo "Checking Pod details..."
             kubectl describe pods -n eas-hp-01
@@ -212,7 +212,7 @@ jobs:
 
         # STEP 9: Clean up temporary cluster
         - name: Keep cluster alive for 5 minutes
-          run: sleep 3000
+          run: sleep 30000
         - name: Delete Kind cluster
           if: always()
           run: kind delete cluster --name hp-cluster01
