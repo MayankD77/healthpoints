@@ -197,6 +197,7 @@ jobs:
 
         #Step 10: Debug
         - name: Wait and inspect application startup
+          if: failure()
           run: |
             echo "Waiting 30 seconds for Spring Boot..."
             sleep 30
