@@ -75,84 +75,68 @@ jobs:
             tags: | 
               ${{ secrets.DOCKERHUB_USERNAME }}/healthpoints:latest     
               ${{ secrets.DOCKERHUB_USERNAME }}/healthpoints:${{ github.sha }}
-#
-#    # -----------------------------------------
-#    # JOB 2: DEPLOY TO MINIKUBE USING HELM
-#    # -----------------------------------------
-#    deploy:
-#
-#      name: Deploy to Minikube
-#
-#      # Run only after build-and-push succeeds
-#      needs: build-and-push
-#
-#      # Your Windows self-hosted runner
-#      runs-on: [ self-hosted, Windows, X64, minikube ]
-#
-#      defaults:
-#        run:
-#          shell: pwsh
-#
-#      env:
-#        DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-#
-#      steps:
-#
-#        # STEP 1: Download repository files
-#        # Needed because the Helm chart is inside this repository
-#        - name: Checkout source code
-#          uses: actions/checkout@v4
-#
-#        # STEP 2: Verify Minikube and Kubernetes connection
-#        - name: Verify Minikube connection
-#          run: |
-#            $ErrorActionPreference = "Stop"
-#
-#            $context = kubectl config current-context
-#
-#            Write-Host "Current Kubernetes context: $context"
-#
-#            if ($context -ne "minikube") {
-#              throw "Wrong Kubernetes context. Expected minikube."
-#            }
-#
-#            kubectl get nodes
-#
-#        # STEP 3: Validate Helm chart
-#        - name: Validate Helm chart
-#          run: |
-#            helm lint ./helm/healthpoints
-#
-#        # STEP 4: Deploy application using Helm
-#        - name: Deploy HealthPoints using Helm
-#          run: |
-#            $ErrorActionPreference = "Stop"
-#
-#            $imageRepository = "$env:DOCKERHUB_USERNAME/healthpoints"
-#
-#            helm upgrade --install healthpoints ./helm/healthpoints `
-#              --namespace healthpoints `
-#              --create-namespace `
-#              --set "image.repository=$imageRepository" `
-#              --set-string "image.tag=$env:GITHUB_SHA" `
-#              --wait `
-#              --timeout 180s
-#
-#        # STEP 5: Verify Kubernetes deployment
-#        - name: Verify deployment
-#          run: |
-#            kubectl rollout status deployment/healthpoints `
-#              --namespace healthpoints `
-#              --timeout=180s
-#
-#            Write-Host "Deployment status:"
-#            kubectl get deployments -n healthpoints
-#
-#            Write-Host "Pod status:"
-#            kubectl get pods -n healthpoints
-#
-#            Write-Host "Service status:"
-#            kubectl get services -n healthpoints
+
+  # -----------------------------------------
+  # JOB 2: TEST, BUILD AND PUSH DOCKER IMAGE
+  # -----------------------------------------
+
+    deploy-job:
+      name: Deployment to Kind Kubernetes
+      needs: build-and-push
+      runs-on: ubuntu-latest
+
+      steps:
+        # Step 1: checkout repository
+        - name: Checkout source code
+          uses: actions/checkout@v4
+
+        # STEP 2: Install kubectl
+        - name: Setup Kubectl
+          uses: azure/setup-kubectl@v4
+
+        # STEP 3: Install Helm
+        - name: Setup Helm
+          uses: azure/setup-helm@v4
+        # STEP 4: Install Kind
+        - name: Install Kind
+          run: | 
+            curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+            chmod +x ./kind
+            sudo mv ./kind /usr/local/bin/kind
+        # STEP 5: Create Kubernetes cluster
+        - name: Create Kind K8s cluster
+          run: |
+            kind create cluster --name hp-cluster01 --wait 60s
+            kubectl cluster-info
+            kubectl get nodes
+        # STEP 6: Validate Helm chart
+        - name: Validate Helm chart
+          run: helm lint ./helm/healthpoints
+        # STEP 7: Deploy HealthPoints
+        - name: Deploy HealthPoints using Helm
+          env:
+            DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          run: |
+            helm upgrade --install healthpoints ./helm/healthpoints \
+              --namespace eas-hp-01 \
+              --create-namespace \
+              --set image.repository=$DOCKERHUB_USERNAME/healthpoints \
+              --set-string image.tag=${GITHUB_SHA} \
+              --wait \
+              --timeout 180s
+        # STEP 8: Verify deployment
+        - name: Verify the deployment
+          run: |
+            kubectl rollout status deployment/healthpoints \
+              --namespace eas-hp-01 \
+              --timeout=180s
+            kubectl get deployments -n eas-hp-01
+            kubectl get pods -n eas-hp-01
+            kubectl get services -n eas-hp-01
+        # STEP 9: Clean up temporary cluster
+        - name: Delete Kind cluster
+          if: always()
+          run: kind delete cluster --name hp-cluster01
 
 
 #name	Human-readable step name shown in GitHub Actions.

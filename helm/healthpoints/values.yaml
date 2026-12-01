@@ -1,0 +1,12 @@
+replicaCount: 1
+
+image:
+  repository: mayank/healthpoints
+  tag: latest
+  pullPolicy: IfNotPresent
+
+containerPort: 9001
+
+service:
+  type: ClusterIP
+  port: 8001

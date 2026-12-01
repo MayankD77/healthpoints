@@ -1,0 +1,18 @@
+apiVersion: v1
+
+kind: Service
+
+metadata:
+  name: healthpoints
+
+spec:
+  type: {{ .Values.service.type }}
+
+  selector:
+    app: healthpoints
+
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
