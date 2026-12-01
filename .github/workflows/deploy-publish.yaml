@@ -195,6 +195,21 @@ jobs:
             echo ""
             echo "Member API tests passed!"
 
+        #Step 10: Debug
+        - name: Debug HealthPoints
+          if: failure()
+          run: |
+            echo "Checking Pod logs..."
+            kubectl logs deployment/healthpoints \
+              -n eas-hp-01 --all-pods=true --tail=200
+
+            echo "Checking Pod details..."
+            kubectl describe pods -n eas-hp-01
+
+            echo "Checking Service endpoints..."
+            kubectl get endpoints healthpoints-service \
+              -n eas-hp-01    
+
         # STEP 9: Clean up temporary cluster
         - name: Keep cluster alive for 5 minutes
           run: sleep 3000
