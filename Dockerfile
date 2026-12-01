@@ -26,7 +26,7 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar hp.jar
 
 # 4. Expose the application to a port
-EXPOSE 9000
+EXPOSE 9001
 
 # 5. Start the application
 # Whenever someone starts a container from this image, execute this command to start the application.

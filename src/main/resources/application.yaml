@@ -29,5 +29,5 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
 server:
-    port: 9000
+    port: 9001
 
