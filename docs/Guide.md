@@ -65,3 +65,5 @@ Value: The access token generated in Step 3
 
 
 These credentials will be accessed by GitHub Actions without exposing them in your source code.
+
+![img.png](img.png)

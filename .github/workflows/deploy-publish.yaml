@@ -124,7 +124,7 @@ jobs:
               --set-string image.tag=${GITHUB_SHA} \
               --wait \
               --timeout 180s
-        # STEP 8: Verify deployment
+        # STEP 8: Verify deployment &  Test run HealthPoints Member APIs
         - name: Verify the deployment
           run: |
             kubectl rollout status deployment/healthpoints \
@@ -133,7 +133,58 @@ jobs:
             kubectl get deployments -n eas-hp-01
             kubectl get pods -n eas-hp-01
             kubectl get services -n eas-hp-01
+        - name: Test HealthPoints Member APIs
+          run: |
+              # Start port forwarding
+              kubectl port-forward svc/healthpoints 8001:8001 \
+                -n eas-hp-01 > /tmp/port-forward.log 2>&1 &
+              
+              PF_PID=$!
+              trap 'kill $PF_PID 2>/dev/null || true' EXIT
+              
+              # Wait for application to start
+              for i in {1..30}; do
+                if curl -s http://localhost:8001/member/1 > /dev/null; then
+                  echo "Application is responding"
+                  break
+                fi
+                sleep 2
+              done
+              
+              # Create member
+              echo "Creating member..."
+              
+              RESPONSE=$(curl -fsS -X POST \
+                http://localhost:8001/member/create \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "name": "Test Member",
+                  "email": "testmember@example.com",
+                  "password": "TestPassword123"
+                }')
+              
+              echo "Create response:"
+              echo "$RESPONSE"
+              
+              # Extract generated member ID
+              MEMBER_ID=$(echo "$RESPONSE" | jq -r '.memberId')
+              
+              if [ -z "$MEMBER_ID" ] || [ "$MEMBER_ID" = "null" ]; then
+                echo "Member ID missing from response"
+                exit 1
+              fi
+              
+              # Get newly created member
+              echo "Fetching member ID: $MEMBER_ID"
+              
+              curl -fsS \
+                "http://localhost:8001/member/$MEMBER_ID"
+              
+              echo "Create and Get Member APIs passed!"
+
         # STEP 9: Clean up temporary cluster
+        - name: Keep cluster alive for 5 minutes
+          run: sleep 3000
         - name: Delete Kind cluster
           if: always()
           run: kind delete cluster --name hp-cluster01
