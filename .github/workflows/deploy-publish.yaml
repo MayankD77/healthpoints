@@ -137,7 +137,7 @@ jobs:
           run: |
             echo "Starting port forwarding..."
             
-            kubectl port-forward svc/healthpoints 8001:8001 \
+            kubectl port-forward svc/healthpoints-service 8001:8001 \
               -n eas-hp-01 > /tmp/port-forward.log 2>&1 &
             
             PF_PID=$!
