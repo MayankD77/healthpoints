@@ -39,7 +39,7 @@ jobs:
           --health-timeout 5s
 
     # -----------------------------------------
-    # JOB 1: TEST, BUILD AND PUSH DOCKER IMAGE
+    # JOB 1: TEST, BUILD AND PUSH DOCKER IMAGE.
     # -----------------------------------------
     build-and-push:
 
