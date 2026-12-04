@@ -196,10 +196,9 @@ jobs:
 #            echo "Member API tests passed!"
 
 
-        #Step 10: Debug
-
+        #Step 9: Debug
         - name: Wait and inspect application startup to Debug HealthPoints
-          if: failure()
+          if: always()
           run: |
             echo "Waiting 30 seconds for Spring Boot..."
             sleep 30
@@ -210,9 +209,9 @@ jobs:
               --timestamps \
               --tail=500
 
-        # STEP 9: Clean up temporary cluster
+        # STEP 10: Clean up temporary cluster
         - name: Keep cluster alive for 5 minutes
-          run: sleep 30000
+          run: sleep 30
         - name: Delete Kind cluster
           if: always()
           run: kind delete cluster --name hp-cluster01
