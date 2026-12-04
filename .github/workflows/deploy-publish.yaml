@@ -202,7 +202,7 @@ jobs:
           if: failure()
           run: |
             echo "Waiting 30 seconds for Spring Boot..."
-            sleep 120
+            sleep 30
 
             kubectl logs deployment/healthpoints \
               -n eas-hp-01 \
