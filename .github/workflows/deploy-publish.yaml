@@ -21,6 +21,23 @@ concurrency:
 
   # A job is a collection of steps.
 jobs:
+    deploy-and-test:
+     runs-on: ubuntu-latest
+
+     services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: healthpoints
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres123
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d healthpoints"
+          --health-interval 10s
+          --health-timeout 5s
+
     # -----------------------------------------
     # JOB 1: TEST, BUILD AND PUSH DOCKER IMAGE
     # -----------------------------------------
@@ -124,6 +141,7 @@ jobs:
               --set-string image.tag=${GITHUB_SHA} \
               --wait \
               --timeout 180s
+            
         # STEP 8: Verify deployment &  Test run HealthPoints Member APIs
         - name: Verify the deployment
           run: |
@@ -195,8 +213,9 @@ jobs:
             echo ""
             echo "Member API tests passed!"
 
+
         #Step 10: Debug
-        - name: Wait and inspect application startup
+        - name: Wait and inspect application startup to Debug HealthPoints
           if: failure()
           run: |
             echo "Waiting 30 seconds for Spring Boot..."
@@ -207,19 +226,6 @@ jobs:
               --all-pods=true \
               --timestamps \
               --tail=300
-        - name: Debug HealthPoints
-          if: failure()
-          run: |
-            echo "Checking Pod logs..."
-            kubectl logs deployment/healthpoints \
-              -n eas-hp-01 --all-pods=true --tail=2000
-
-            echo "Checking Pod details..."
-            kubectl describe pods -n eas-hp-01
-
-            echo "Checking Service endpoints..."
-            kubectl get endpoints healthpoints-service \
-              -n eas-hp-01    
 
         # STEP 9: Clean up temporary cluster
         - name: Keep cluster alive for 5 minutes

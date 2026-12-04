@@ -12,7 +12,8 @@
                        |
        Create yaml deployment file for ci/cd 
        which builds and deploys image to docker
-       hub image registry
+       hub image registry and add helm deployment as well
+       with steps below.
                        |
        Create helm chart deployment for k8s 
        container & pull image from docker hub
