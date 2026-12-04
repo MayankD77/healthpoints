@@ -21,22 +21,6 @@ concurrency:
 
   # A job is a collection of steps.
 jobs:
-    deploy-and-test:
-     runs-on: ubuntu-latest
-     services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: healthpoints
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres123
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d healthpoints"
-          --health-interval 10s
-          --health-timeout 5s
-
     # -----------------------------------------
     # JOB 1: TEST, BUILD AND PUSH DOCKER IMAGE
     # -----------------------------------------
@@ -46,6 +30,20 @@ jobs:
 
       # Runs on GitHub's hosted Ubuntu machine
       runs-on: ubuntu-latest
+
+      services:
+        postgres:
+          image: postgres:17
+          env:
+            POSTGRES_DB: healthpoints
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres123
+          ports:
+            - 5432:5432
+          options: >-
+            --health-cmd "pg_isready -U postgres -d healthpoints"
+            --health-interval 10s
+            --health-timeout 5s
 
       steps:
 
