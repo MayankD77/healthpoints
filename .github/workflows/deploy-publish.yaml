@@ -25,26 +25,9 @@ jobs:
     # JOB 1: TEST, BUILD AND PUSH DOCKER IMAGE
     # -----------------------------------------
     build-and-push:
-
       name: Test and Push Docker Image
-
       # Runs on GitHub's hosted Ubuntu machine
       runs-on: ubuntu-latest
-
-      services:
-        postgres:
-          image: postgres:17
-          env:
-            POSTGRES_DB: healthpoints
-            POSTGRES_USER: postgres
-            POSTGRES_PASSWORD: postgres123
-          ports:
-            - 5432:5432
-          options: >-
-            --health-cmd "pg_isready -U postgres -d healthpoints"
-            --health-interval 10s
-            --health-timeout 5s
-
       steps:
 
         # STEP 1: Download source code from GitHub
@@ -212,17 +195,32 @@ jobs:
 
 
         #Step 10: Debug
+
         - name: Wait and inspect application startup to Debug HealthPoints
           if: failure()
           run: |
             echo "Waiting 30 seconds for Spring Boot..."
-            sleep 30
+            sleep 3000
 
             kubectl logs deployment/healthpoints \
               -n eas-hp-01 \
               --all-pods=true \
               --timestamps \
               --tail=300
+
+        - name: Debug HealthPoints 2.0
+          if: failure()
+          run: |
+            echo "Checking Pod logs..."
+            kubectl logs deployment/healthpoints \
+              -n eas-hp-01 --all-pods=true --tail=2000
+
+            echo "Checking Pod details..."
+            kubectl describe pods -n eas-hp-01
+
+            echo "Checking Service endpoints..."
+            kubectl get endpoints healthpoints-service \
+              -n eas-hp-01     
 
         # STEP 9: Clean up temporary cluster
         - name: Keep cluster alive for 5 minutes
