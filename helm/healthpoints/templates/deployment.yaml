@@ -1,25 +1,29 @@
 apiVersion: apps/v1
-
 kind: Deployment
 
 metadata:
-  name: healthpoints
+  name: healthpoints-deployment
+  labels:
+    app: healthpoints-d1
+    environment: dev
+    team: backend
 
 spec:
   replicas: {{ .Values.replicaCount }}
 
   selector:
     matchLabels:
-      app: healthpoints
+      app: healthpoints-pods   #Think of it as a filter: "Manage only Pods with this label." Identifies which Pods to manage
 
   template:
     metadata:
       labels:
-        app: healthpoints
+        app: healthpoints-pods  #Adds labels to newly created Pods as healthpoints-xxad22
+        environment: dev
 
     spec:
       containers:
-        - name: healthpoints
+        - name: healthpoints-runner
 
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
 
@@ -29,3 +33,16 @@ spec:
             - name: http
               containerPort: {{ .Values.containerPort }}
               protocol: TCP
+
+
+    #A label is simply a key-value pair attached to a Kubernetes resource, such as a Pod, Service or Deployment.
+    #selector = Which Pods should Deployment manage?
+    #template = What should the newly created Pods look like?
+    #containers = What application should run inside those Pods?
+
+    #When you apply your deployment.yaml, Kubernetes:
+    #1. Creates the Deployment.
+    #2. Deployment reads its Pod template (template).
+    #3. Creates Pods using that template.
+    #4. Assigns them the label app: healthpoints.
+    #5. Uses selector.matchLabels to identify and manage those Pods.

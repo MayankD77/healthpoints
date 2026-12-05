@@ -1,5 +1,4 @@
 apiVersion: v1
-
 kind: Service
 
 metadata:
@@ -14,5 +13,7 @@ spec:
   ports:
     - name: http
       port: {{ .Values.service.port }}
-      targetPort: 9001
+      targetPort: http
       protocol: TCP
+
+    #This targetPort: http refers to name: http in your Deployment's container ports.
