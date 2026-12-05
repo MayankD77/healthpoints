@@ -125,7 +125,7 @@ jobs:
         # STEP 8: Verify deployment &  Test run HealthPoints Member APIs
         - name: Verify the deployment
           run: |
-            kubectl rollout status deployment/healthpoints \
+            kubectl rollout status deployment/healthpoints-deployment \
               --namespace eas-hp-01 \
               --timeout=180s
             kubectl get deployments -n eas-hp-01
@@ -203,7 +203,7 @@ jobs:
             echo "Waiting 30 seconds for Spring Boot..."
             sleep 30
 
-            kubectl logs deployment/healthpoints \
+            kubectl logs deployment/healthpoints-deployment \
               -n eas-hp-01 \
               --all-pods=true \
               --timestamps \
